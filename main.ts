@@ -2,7 +2,10 @@
 // writes /output/<id>/solution.txt. Node 22 type-stripping: TypeScript
 // erasable syntax only, Node built-ins only, no network, no clock, no
 // randomness. All work is budgeted by node counts, so two runs on the
-// same set produce byte-identical output.
+// same set produce byte-identical output. The ten cubes share one node
+// pool: a cube that finishes early hands its leftover nodes to the
+// cubes that still need them, which is why the per-cube budget below
+// is recomputed from the remaining pool on every cube.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fromFacelets, buildTables, Searcher, solveCube, movesToString } from './solver.ts';
@@ -30,6 +33,9 @@ for (const id of ids) {
     const raw = readFileSync(join(IN_DIR, id, 'cube.txt'), 'utf8').trim();
     const cube = fromFacelets(raw);
     if (cube !== null) {
+      // Fair share of what is left; never less than the minimum while
+      // the pool can still afford it, so a hard cube can always reach
+      // its first solution.
       let budget = Math.floor(pool / remaining);
       if (budget < NODES_MIN_CUBE && pool >= NODES_MIN_CUBE) budget = Math.min(NODES_MIN_CUBE, pool);
       if (budget < 1) budget = 1;
